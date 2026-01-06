@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - การออกกำลังกายสำหรับอาการปวดหลัง</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            color: white;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            transition: transform 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+        }
+
+        .card h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 400px;
+            width: 100%;
+        }
+
+        .table-container {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        thead {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+
+        th {
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+        }
+
+        tbody tr:hover {
+            background-color: #f5f5f5;
+        }
+
+        tbody tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+
+        .summary-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .stat-card h3 {
+            font-size: 2em;
+            margin-bottom: 5px;
+        }
+
+        .stat-card p {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+
+        .full-width {
+            grid-column: 1 / -1;
+        }
+
+        @media (max-width: 768px) {
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .loading {
+            text-align: center;
+            padding: 50px;
+            color: white;
+            font-size: 1.2em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📊 Dashboard - การออกกำลังกายสำหรับอาการปวดหลัง</h1>
+        
+        <div id="loading" class="loading">กำลังโหลดข้อมูล...</div>
+        
+        <div id="dashboard" style="display: none;">
+            <div class="dashboard-grid">
+                <!-- กราฟ -->
+                <div class="card full-width">
+                    <h2>📈 กราฟแสดงระดับความเจ็บปวดตามเวลา</h2>
+                    <div class="chart-container">
+                        <canvas id="painChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- สรุปสถิติ -->
+                <div class="card">
+                    <h2>📊 สรุปสถิติ</h2>
+                    <div class="summary-stats">
+                        <div class="stat-card">
+                            <h3 id="totalDays">0</h3>
+                            <p>จำนวนวันทั้งหมด</p>
+                        </div>
+                        <div class="stat-card">
+                            <h3 id="avgPain">0</h3>
+                            <p>ระดับความเจ็บปวดเฉลี่ย</p>
+                        </div>
+                        <div class="stat-card">
+                            <h3 id="totalTime">0</h3>
+                            <p>เวลารวม (นาที)</p>
+                        </div>
+                        <div class="stat-card">
+                            <h3 id="totalExercises">0</h3>
+                            <p>จำนวนครั้งรวม</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ตารางสรุป -->
+                <div class="card full-width">
+                    <h2>📋 ตารางสรุปข้อมูลการออกกำลังกาย</h2>
+                    <div class="table-container">
+                        <table id="summaryTable">
+                            <thead>
+                                <tr>
+                                    <th>วันที่</th>
+                                    <th>ประเภทการออกกำลังกาย</th>
+                                    <th>จำนวนครั้ง</th>
+                                    <th>ระยะเวลา (นาที)</th>
+                                    <th>ระดับความเจ็บปวด</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tableBody">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ฟังก์ชันสำหรับอ่านไฟล์ CSV
+        async function loadCSV(filePath) {
+            try {
+                const response = await fetch(filePath);
+                const text = await response.text();
+                const lines = text.split('\n').filter(line => line.trim());
+                const headers = lines[0].split(',');
+                
+                const data = [];
+                for (let i = 1; i < lines.length; i++) {
+                    const values = lines[i].split(',');
+                    if (values.length === headers.length) {
+                        const obj = {};
+                        headers.forEach((header, index) => {
+                            obj[header.trim()] = values[index].trim();
+                        });
+                        data.push(obj);
+                    }
+                }
+                return data;
+            } catch (error) {
+                console.error('Error loading CSV:', error);
+                return [];
+            }
+        }
+
+        // ฟังก์ชันสำหรับสร้างกราฟ
+        function createChart(data) {
+            const ctx = document.getElementById('painChart').getContext('2d');
+            
+            const dates = data.map(row => row['วันที่']);
+            const painLevels = data.map(row => parseFloat(row['ระดับความเจ็บปวด(1-10)']));
+            
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: dates,
+                    datasets: [{
+                        label: 'ระดับความเจ็บปวด (1-10)',
+                        data: painLevels,
+                        borderColor: 'rgb(102, 126, 234)',
+                        backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.4,
+                        pointRadius: 5,
+                        pointHoverRadius: 7,
+                        pointBackgroundColor: 'rgb(102, 126, 234)',
+                        pointBorderColor: '#fff',
+                        pointBorderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top',
+                            labels: {
+                                font: {
+                                    size: 14,
+                                    family: "'Segoe UI', Tahoma, Geneva, Verdana, sans-serif"
+                                },
+                                padding: 15
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                            padding: 12,
+                            titleFont: {
+                                size: 14
+                            },
+                            bodyFont: {
+                                size: 13
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 10,
+                            ticks: {
+                                stepSize: 1
+                            },
+                            title: {
+                                display: true,
+                                text: 'ระดับความเจ็บปวด',
+                                font: {
+                                    size: 13
+                                }
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'วันที่',
+                                font: {
+                                    size: 13
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // ฟังก์ชันสำหรับสร้างตาราง
+        function createTable(data) {
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = '';
+            
+            data.forEach(row => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${row['วันที่']}</td>
+                    <td>${row['ประเภทการออกกำลังกาย']}</td>
+                    <td>${row['จำนวนครั้ง']}</td>
+                    <td>${row['ระยะเวลา(นาที)']}</td>
+                    <td>${row['ระดับความเจ็บปวด(1-10)']}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // ฟังก์ชันสำหรับคำนวณสถิติ
+        function calculateStats(data) {
+            const totalDays = data.length;
+            const totalPain = data.reduce((sum, row) => sum + parseFloat(row['ระดับความเจ็บปวด(1-10)']), 0);
+            const avgPain = (totalPain / totalDays).toFixed(1);
+            const totalTime = data.reduce((sum, row) => sum + parseInt(row['ระยะเวลา(นาที)']), 0);
+            const totalExercises = data.reduce((sum, row) => sum + parseInt(row['จำนวนครั้ง']), 0);
+            
+            document.getElementById('totalDays').textContent = totalDays;
+            document.getElementById('avgPain').textContent = avgPain;
+            document.getElementById('totalTime').textContent = totalTime;
+            document.getElementById('totalExercises').textContent = totalExercises;
+        }
+
+        // โหลดข้อมูลและสร้าง Dashboard
+        async function initDashboard() {
+            const data = await loadCSV('data.csv');
+            
+            if (data.length > 0) {
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('dashboard').style.display = 'block';
+                
+                createChart(data);
+                createTable(data);
+                calculateStats(data);
+            } else {
+                document.getElementById('loading').textContent = 'ไม่พบข้อมูล กรุณาตรวจสอบไฟล์ data.csv';
+            }
+        }
+
+        // เริ่มต้น Dashboard
+        initDashboard();
+    </script>
+</body>
+</html>

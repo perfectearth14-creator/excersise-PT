@@ -1,0 +1,11 @@
+{
+  "name": "back-pain-dashboard",
+  "version": "1.0.0",
+  "description": "Dashboard for tracking back pain exercises",
+  "scripts": {
+    "start": "npx serve ."
+  },
+  "keywords": ["dashboard", "health", "exercise"],
+  "author": "",
+  "license": "MIT"
+}
